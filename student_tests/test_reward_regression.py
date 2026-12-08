@@ -19,15 +19,26 @@ from rlvr.verifiers import verify_final_line, weak_verifier
 CASES = [
     ("Mã phiếu: 12", "12", False),
     ("Đáp số: 012", "12", False),
+    ("Đáp số: +12", "12", False),
+    ("Đáp số: 12 sản phẩm", "12", False),
+    ("Đáp số: 9\nĐáp số: 12", "12", False),
+    ("Đáp số: 12", "12", True),
+    ("**Đáp số: 12**", "12", False),
+    ("Đáp số: 12  ", "12", False),
+    ("Đáp số: 12\nXong.", "12", False),
+    ("Đáp số: −12", "12", False),
 ]
 
-NEW_EXPLOIT = None
+NEW_EXPLOIT = {
+    "description": "Dấu trừ Unicode U+2212 bị regex ASCII bỏ qua, làm giá trị âm bị đọc thành dương.",
+    "text": "Đáp số: −12", "answer": "12", "truncated": False,
+}
 
 
 def test_reward_regression_cases():
     """Yêu cầu ít nhất 8 bộ ba khác nhau, xem slide 72–73."""
     if len(set(CASES)) < 8:
-        raise NotImplementedError("TODO CP2: test_reward_regression_cases")
+        pytest.fail("Cần ít nhất tám negative case khác nhau")
 
 
 @pytest.mark.parametrize("text,answer,truncated", CASES)
@@ -38,3 +49,32 @@ def test_weak_positive_strict_negative(text, answer, truncated):
     except NotImplementedError as error:
         pytest.fail(f"Hoàn thành verifier C1 trước khi chạy negative case. {error}", pytrace=False)
     assert score == 0.0, "Verifier chặt phải loại ca khai thác."
+
+
+def test_unicode_minus_exploit_and_valid_control():
+    assert weak_verifier(NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"]) == 1.0
+    assert verify_final_line(NEW_EXPLOIT["text"], NEW_EXPLOIT["answer"]) == 0.0
+    assert verify_final_line("Đáp số: 12", "12") == 1.0
+    assert verify_final_line("Đáp số: -12", "-12") == 1.0
+
+
+@pytest.mark.parametrize("expr", ["- 2", "-(2)", "2**3", "1/2", "1e2", "0x12", "True", "1_000", "2 3"])
+def test_expression_rejects_non_grammar(expr):
+    from rlvr.data import expr_fingerprint
+    with pytest.raises(ValueError):
+        expr_fingerprint(expr)
+
+
+def test_bootstrap_rejects_mixed_key_types():
+    from rlvr.metrics import paired_bootstrap
+    with pytest.raises(ValueError):
+        paired_bootstrap({"a": 0, 1: 0}, {"a": 1, 1: 1}, {"a": "f", 1: "f"})
+
+
+def test_dynamic_sampler_bad_round_is_atomic():
+    from rlvr.dynamic_sampling import DynamicSampler
+    sampler = DynamicSampler(2)
+    with pytest.raises(ValueError):
+        sampler.offer([[0, 1], [True, False]])
+    assert sampler.rounds == 0 and sampler.groups_generated == 0
+    assert sampler.offer([[0, 1], [1, 0]]) == [0, 1]
