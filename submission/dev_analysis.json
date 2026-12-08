@@ -1,0 +1,202 @@
+{
+  "source": "own",
+  "split": "dev",
+  "train": {
+    "grpo": {
+      "hardware": {
+        "arch": "sm_75",
+        "gpu": "Tesla T4",
+        "precision": "fp16",
+        "python": "3.13.16",
+        "versions": {
+          "PyYAML": "6.0.3",
+          "accelerate": "1.16.0",
+          "datasets": "5.2.0",
+          "peft": "0.22.0",
+          "torch": "2.14.1+cu130",
+          "transformers": "5.24.1",
+          "trl": "1.19.0"
+        },
+        "wheel_arches": [
+          "sm_75",
+          "sm_80",
+          "sm_86",
+          "sm_90",
+          "sm_100",
+          "sm_120"
+        ]
+      },
+      "wall_seconds": 1042.596785686,
+      "first5": {
+        "clip_ratio/region_mean": 0.0,
+        "completions/clipped_ratio": 0.0,
+        "correctness": 0.5875,
+        "entropy": 0.12236818671226501,
+        "frac_reward_zero_std": 0.35,
+        "reward": 0.68625
+      },
+      "last5": {
+        "clip_ratio/region_mean": 0.0,
+        "completions/clipped_ratio": 0.0,
+        "correctness": 1.0,
+        "entropy": 0.06053217188455164,
+        "frac_reward_zero_std": 1.0,
+        "reward": 1.1
+      },
+      "selected_steps": [
+        {
+          "step": 1,
+          "frac_reward_zero_std": 0.25,
+          "completions/clipped_ratio": 0.0,
+          "entropy": 0.09532526135444641,
+          "clip_ratio/region_mean": 0.0,
+          "correctness": 0.5625,
+          "reward": 0.6625000000000001,
+          "rollout_reused": false,
+          "generation": 1
+        },
+        {
+          "step": 10,
+          "frac_reward_zero_std": 0.0,
+          "completions/clipped_ratio": 0.0,
+          "entropy": 0.12444121018052101,
+          "clip_ratio/region_mean": 0.01628496195189655,
+          "correctness": 0.75,
+          "reward": 0.846875,
+          "rollout_reused": true,
+          "generation": 5
+        },
+        {
+          "step": 60,
+          "frac_reward_zero_std": 1.0,
+          "completions/clipped_ratio": 0.0,
+          "entropy": 0.11175357364118099,
+          "clip_ratio/region_mean": 0.0,
+          "correctness": 1.0,
+          "reward": 1.1,
+          "rollout_reused": true,
+          "generation": 30
+        }
+      ],
+      "fresh_steps": 30,
+      "reused_steps": 30,
+      "fresh_zero_std_mean": 0.575,
+      "ds_rounds": 0,
+      "ds_generated_groups": 0,
+      "ds_kept_groups": 0,
+      "ds_filled_groups": 0
+    },
+    "dapo": {
+      "hardware": {
+        "arch": "sm_75",
+        "gpu": "Tesla T4",
+        "precision": "fp16",
+        "python": "3.13.16",
+        "versions": {
+          "PyYAML": "6.0.3",
+          "accelerate": "1.16.0",
+          "datasets": "5.2.0",
+          "peft": "0.22.0",
+          "torch": "2.14.1+cu130",
+          "transformers": "5.24.1",
+          "trl": "1.19.0"
+        },
+        "wheel_arches": [
+          "sm_75",
+          "sm_80",
+          "sm_86",
+          "sm_90",
+          "sm_100",
+          "sm_120"
+        ]
+      },
+      "wall_seconds": 1332.1979524820001,
+      "first5": {
+        "clip_ratio/region_mean": 0.0,
+        "completions/clipped_ratio": 0.0,
+        "correctness": 0.4625,
+        "entropy": 0.16140088364481925,
+        "frac_reward_zero_std": 0.025,
+        "reward": 0.56125
+      },
+      "last5": {
+        "clip_ratio/region_mean": 0.0,
+        "completions/clipped_ratio": 0.0,
+        "correctness": 1.0,
+        "entropy": 0.012709544156678021,
+        "frac_reward_zero_std": 1.0,
+        "reward": 1.1
+      },
+      "selected_steps": [
+        {
+          "step": 1,
+          "frac_reward_zero_std": 0.0,
+          "completions/clipped_ratio": 0.0,
+          "entropy": 0.13788839615881443,
+          "clip_ratio/region_mean": 0.0,
+          "correctness": 0.65625,
+          "reward": 0.7562500000000001,
+          "rollout_reused": false,
+          "generation": 1
+        },
+        {
+          "step": 10,
+          "frac_reward_zero_std": 0.5,
+          "completions/clipped_ratio": 0.0,
+          "entropy": 0.1699003055691719,
+          "clip_ratio/region_mean": 0.018583605298772454,
+          "correctness": 0.5625,
+          "reward": 0.6625000000000001,
+          "rollout_reused": true,
+          "generation": 8
+        },
+        {
+          "step": 60,
+          "frac_reward_zero_std": 1.0,
+          "completions/clipped_ratio": 0.0,
+          "entropy": 0.00680077460128814,
+          "clip_ratio/region_mean": 0.0,
+          "correctness": 1.0,
+          "reward": 1.1,
+          "rollout_reused": true,
+          "generation": 78
+        }
+      ],
+      "fresh_steps": 30,
+      "reused_steps": 30,
+      "fresh_zero_std_mean": 0.6939814822541343,
+      "ds_rounds": 78,
+      "ds_generated_groups": 281,
+      "ds_kept_groups": 50,
+      "ds_filled_groups": 70
+    }
+  },
+  "conditional_correctness_sampled": {
+    "base": {
+      "sample_count": 640,
+      "formatted_count": 635,
+      "correct_count": 355,
+      "accuracy_given_format": 0.5590551181102362
+    },
+    "grpo": {
+      "sample_count": 640,
+      "formatted_count": 633,
+      "correct_count": 619,
+      "accuracy_given_format": 0.9778830963665087
+    },
+    "dapo": {
+      "sample_count": 640,
+      "formatted_count": 640,
+      "correct_count": 637,
+      "accuracy_given_format": 0.9953125
+    }
+  },
+  "dev_gate": {
+    "min_delta_pass_at_1": 0.03,
+    "min_ci_lower_pass_at_1": 0.0,
+    "min_delta_pass_at_4": 0.0,
+    "min_format_rate": 0.99,
+    "max_family_drop_pass_at_1": 0.05
+  },
+  "provisional_dev_decision": "ACCEPT_DAPO"
+}
