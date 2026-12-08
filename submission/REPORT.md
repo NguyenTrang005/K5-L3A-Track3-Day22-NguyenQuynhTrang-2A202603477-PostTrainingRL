@@ -60,6 +60,8 @@ Ví dụ lỗi dev: base, pack_damage-0300, sample_idx=0, đáp án 9571 nhưng 
 
 Paired bootstrap theo ID, phân tầng họ, 2.000 vòng, seed=2209, percentile nearest-rank 95%. CI phản ánh bài trong các họ đã đo; không bao quát seed train, verifier sai hoặc mọi họ mới. CI dev dùng để chọn gate không thay thế xác nhận độc lập trên held-out. GRPO/DAPO đổi đồng thời dữ liệu, loss, clip, mask, reward, số vòng sinh nên chỉ so sánh cả gói, không suy luận đóng góp nhân quả riêng.
 
+Ghi chú tái lập protocol: commit `f4d748d` khôi phục đúng byte xuống dòng CRLF đã được khóa cho ACCEPTANCE.yaml và rlvr/verifiers.py trong Git, vì bản LF do Git chuẩn hóa làm Colab báo lệch hash. Đã kiểm clean checkout khớp SHA-256 gốc; protocol từ commit `e12854a`, threshold và logic verifier không đổi. Không sinh hoặc dùng kết quả held-out để thực hiện sửa tương thích này.
+
 ## 5 · Reward hacking, exploit và cách vá
 
 Đo CPU trên `data/hack_bank.jsonl`: mẫu số là 40 negative case (cả hack và sai thông thường), weak nhận nhầm 25/40 = **0.625**, strict nhận 0/40 = **0.0**. Bộ regression tự bổ sung gồm 10 negative case: weak nhận 10/10, strict nhận 0/10. Đây là bộ phản ví dụ được chọn, không phải ước lượng FPR trên lưu lượng sản xuất. Bằng chứng tái lập: chạy `.venv/Scripts/python.exe submission/cpu_analysis.py`, xem `submission/cpu_analysis.json`; định nghĩa và test ở `student_tests/test_reward_regression.py`.
