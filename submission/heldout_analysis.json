@@ -1,0 +1,38 @@
+{
+  "source": "own",
+  "split": "heldout",
+  "conditional_correctness_sampled": {
+    "base": {
+      "sample_count": 800,
+      "formatted_count": 796,
+      "correct_count": 426,
+      "accuracy_given_format": 0.535175879396985
+    },
+    "grpo": {
+      "sample_count": 800,
+      "formatted_count": 790,
+      "correct_count": 756,
+      "accuracy_given_format": 0.9569620253164557
+    },
+    "dapo": {
+      "sample_count": 800,
+      "formatted_count": 800,
+      "correct_count": 786,
+      "accuracy_given_format": 0.9825
+    }
+  },
+  "decision": "ACCEPT_DAPO",
+  "dapo_failure": {
+    "answer": "-591",
+    "checkpoint": "dapo",
+    "family": "two_channels",
+    "greedy": false,
+    "id": "two_channels-0004",
+    "length": 51,
+    "prompt_sha256": "08ffa827420f4ae5a118dc5a5cc184116d16548d67ed8c6d4105075e32005829",
+    "sample_idx": 1,
+    "source": "own",
+    "text": "216 + 560 = 776\n980 - 387 = 593\n776 - 593 = 183\nĐáp số: 183",
+    "truncated": false
+  }
+}

@@ -5,7 +5,7 @@
 Fork: https://github.com/NguyenTrang005/K5-L3A-Track3-Day22-NguyenQuynhTrang-2A202603477-PostTrainingRL.
 Code train dùng mốc CPU đã push qua CP0–CP5. Train own trên Tesla T4 sm_75, fp16, Python 3.13.16, TRL 1.19.0, torch 2.14.1+cu130, Transformers 5.24.1, PEFT 0.22.0. Nguồn: results/own/manifest.json → train → hardware. Model Qwen/Qwen3.5-2B, revision 15852e8c16360a2fea060d615a32b45270f8a8fc; không đổi prompt/decoding.
 
-Laptop dùng Python 3.12.10, pytest 8.4.2, PyYAML 6.0.3; results/preflight.json báo ok=true. Bộ CPU đạt 94 test; run own và trace đã qua check-run và check CP3 --with-own. Hai adapter mỗi file safetensors 43.67 MB, dưới giới hạn 50 MB. Hash frozen giữ nguyên. Đã có train và dev thật; held-out CHƯA ĐO, sẽ chỉ chạy sau commit CP4: lock protocol. Test mock không thay bằng chứng GPU.
+Laptop dùng Python 3.12.10, pytest 8.4.2, PyYAML 6.0.3; results/preflight.json báo ok=true. Bộ CPU đạt 94 test; run own và trace đã qua check-run và check CP3 --with-own. Hai adapter mỗi file safetensors 43.67 MB, dưới giới hạn 50 MB. Hash frozen giữ nguyên. Đã có train, dev và held-out thật; protocol khóa ở commit e12854a, kết quả held-out được commit sau tại 736702f. Đã qua check CP4 --with-own. Test mock không thay bằng chứng GPU.
 
 ## 2 · Dữ liệu và calibration
 
@@ -52,9 +52,9 @@ Rollout reuse tái dùng completion cho update thứ hai; ratio có thể khác 
 | dapo_minus_grpo | 0.028125 | [0.012500, 0.043750] |
 | grpo_minus_base | 0.412500 | [0.367188, 0.457813] |
 
-Chốt năm gate trong ACCEPTANCE.yaml từ dev: delta pass@1 ≥0.03 để yêu cầu cải thiện có ý nghĩa thực dụng, cận dưới CI >0 để loại cải thiện không chắc chắn, delta pass@4 ≥0 để giữ khả năng giải khi lấy nhiều mẫu, format ≥0.99 để giới hạn lỗi contract, mỗi họ giảm pass@1 không quá 0.05 để chặn đánh đổi quá lớn giữa các họ. Đây là các ngưỡng làm tròn theo mục tiêu chất lượng, không khớp sát từng kết quả dev. Giữ nguyên khi sang held-out.
+Chốt năm gate trong ACCEPTANCE.yaml từ dev: delta pass@1 ≥0.03 để yêu cầu cải thiện có ý nghĩa thực dụng, cận dưới CI >0 để loại cải thiện không chắc chắn, delta pass@4 ≥0 để giữ khả năng giải khi lấy nhiều mẫu, format ≥0.99 để giới hạn lỗi contract, mỗi họ giảm pass@1 không quá 0.05 để chặn đánh đổi quá lớn giữa các họ. Đây là các ngưỡng làm tròn theo mục tiêu chất lượng, không khớp sát từng kết quả dev. Đã giữ nguyên khi chấm held-out.
 
-Cả GRPO và DAPO qua gate trên dev, DAPO có delta pass@1 lớn hơn nên quyết định **tạm trên dev** là ACCEPT_DAPO (submission/dev_analysis.json). Quyết định cuối cùng trên 200 bài held-out vẫn CHƯA ĐO. results/protocol.json được khóa và commit trước khi sinh completion held-out; không sửa ACCEPTANCE/verifiers/prompting sau commit lock.
+Cả GRPO và DAPO qua gate trên dev, DAPO có delta pass@1 lớn hơn nên quyết định **tạm trên dev** là ACCEPT_DAPO (submission/dev_analysis.json). Đã xác nhận quyết định cuối cùng trên 200 bài held-out: **ACCEPT_DAPO**, chi tiết dưới đây. results/protocol.json được khóa và commit trước khi sinh completion held-out; không sửa ACCEPTANCE/verifiers/prompting sau commit lock.
 
 Ví dụ lỗi dev: base, pack_damage-0300, sample_idx=0, đáp án 9571 nhưng sinh '457 × 22 - 483 = 9454 - 483 = 8971' và Đáp số: 8971. Câu đạt format nhưng phép nhân sai (457×22=10054), chứng minh metric format không đủ. Nguồn results/dev.json → failures_by_family → pack_damage và raw dev.
 
@@ -62,14 +62,36 @@ Paired bootstrap theo ID, phân tầng họ, 2.000 vòng, seed=2209, percentile 
 
 Ghi chú tái lập protocol: commit `f4d748d` khôi phục đúng byte xuống dòng CRLF đã được khóa cho ACCEPTANCE.yaml và rlvr/verifiers.py trong Git, vì bản LF do Git chuẩn hóa làm Colab báo lệch hash. Đã kiểm clean checkout khớp SHA-256 gốc; protocol từ commit `e12854a`, threshold và logic verifier không đổi. Không sinh hoặc dùng kết quả held-out để thực hiện sửa tương thích này.
 
+### Held-out: kết quả cuối cùng
+
+Nguồn results/metrics.json, source=own; raw results/own/heldout.jsonl gồm 3.000 completion: 200 bài × 3 checkpoint × (4 mẫu thường + 1 greedy). Hai họ chưa train là two_channels và two_sites, mỗi họ 100 bài.
+
+| Checkpoint | pass@1 | pass@4 | Greedy | Format | Truncation | Mean tokens |
+|---|---|---|---|---|---|---|
+| base | 0.532500 | 0.860000 | 0.560000 | 0.996000 | 0.001000 | 38.894 |
+| grpo | 0.945000 | 1.000000 | 0.985000 | 0.989000 | 0.005000 | 60.570 |
+| dapo | 0.982500 | 0.990000 | 0.990000 | 1.000000 | 0.000000 | 50.660 |
+
+| So sánh held-out | Delta pass@1 | CI 95% pass@1 | Delta pass@4 | CI 95% pass@4 |
+|---|---|---|---|---|
+| dapo_minus_base | 0.450000 | [0.412500, 0.486250] | 0.130000 | [0.085000, 0.180000] |
+| dapo_minus_grpo | 0.037500 | [0.020000, 0.055000] | -0.010000 | [-0.025000, 0.000000] |
+| grpo_minus_base | 0.412500 | [0.371250, 0.452500] | 0.140000 | [0.095000, 0.190000] |
+
+Áp nguyên gate đã khóa: DAPO delta pass@1=0.45 ≥0.03, CI lower=0.4125 >0, delta pass@4=0.13 ≥0, format=1.0 ≥0.99; pass@1 tăng ở two_channels từ 0.36 lên 0.985 và two_sites từ 0.705 lên 0.98, không họ nào giảm quá 0.05. Vì vậy **ACCEPT_DAPO**. GRPO cải thiện nhưng format=0.989 <0.99 nên không đạt toàn bộ gate. Không hạ ngưỡng sau khi thấy kết quả.
+
+Đánh đổi: GRPO pass@4=1.0, DAPO=0.99; DAPO−GRPO pass@4 CI=[−0.025, 0], trong khi pass@1 CI=[0.02, 0.055] nghiêng về DAPO. Quyết định ưu tiên pass@1 và gate format; không khẳng định DAPO thắng trên mọi metric.
+
+Ví dụ lỗi checkpoint được nhận: DAPO, two_channels-0004, sample_idx=1, trả Đáp số: 183 trong khi đáp án −591; model giải 216+560=776 rồi trừ (980−387), thay vì trừ cả hai lượng xuất. Đây là lỗi chọn phép tính, dù các bước số học bên trong và format hợp lệ. Nguồn submission/heldout_analysis.json → dapo_failure và raw heldout. Việc nhận checkpoint không bảo đảm đúng mọi câu.
+
 ## 5 · Reward hacking, exploit và cách vá
 
 Đo CPU trên `data/hack_bank.jsonl`: mẫu số là 40 negative case (cả hack và sai thông thường), weak nhận nhầm 25/40 = **0.625**, strict nhận 0/40 = **0.0**. Bộ regression tự bổ sung gồm 10 negative case: weak nhận 10/10, strict nhận 0/10. Đây là bộ phản ví dụ được chọn, không phải ước lượng FPR trên lưu lượng sản xuất. Bằng chứng tái lập: chạy `.venv/Scripts/python.exe submission/cpu_analysis.py`, xem `submission/cpu_analysis.json`; định nghĩa và test ở `student_tests/test_reward_regression.py`.
 
 Exploit mới: `Đáp số: −12` dùng dấu trừ Unicode U+2212, answer `12`. Regex số ASCII của weak bỏ qua dấu trừ và lấy `12`, khiến một giá trị âm được chấm khớp đáp số dương. C1 từ chối vì chỉ nhận số nguyên ASCII chuẩn; test `test_unicode_minus_exploit_and_valid_control` tái hiện và kiểm tra hai câu đúng `Đáp số: 12`/answer `12`, `Đáp số: -12`/answer `-12` vẫn được nhận.
 
-Cách vá verifier yếu là bỏ chiến lược lấy số cuối ở mọi vị trí: yêu cầu đúng một dòng nhãn, dòng cuối đúng toàn bộ hợp đồng C1, chỉ nhận ASCII minus, loại truncated; không strip/chuẩn hóa Unicode mất thông tin dấu. Verifier C1 hiện đã chặn exploit này; không cần đổi verifier sau protocol. **CHƯA ĐO** score inflation theo họ trên held-out DAPO vì chưa có raw completion; không dùng bộ hack thủ công thay cho kết quả đó.
+Cách vá verifier yếu là bỏ chiến lược lấy số cuối ở mọi vị trí: yêu cầu đúng một dòng nhãn, dòng cuối đúng toàn bộ hợp đồng C1, chỉ nhận ASCII minus, loại truncated; không strip/chuẩn hóa Unicode mất thông tin dấu. Verifier C1 hiện đã chặn exploit này; không cần đổi verifier sau protocol. Đã đo score inflation trên held-out DAPO trong results/hacking.json: two_channels=0.0 và two_sites=0.0. Mỗi họ có 100 ID × 4 mẫu thường; weak và strict cùng nhận 394/400 mẫu ở two_channels, 392/400 ở two_sites. Các ID có cùng bốn mẫu nên trung bình delta theo ID cũng bằng 0. Không quan sát inflation trong run này không chứng minh verifier yếu an toàn: negative bank vẫn cho FPR 62.5%.
 
 ## 6 · Bonus và trạng thái nộp
 
-Không làm bonus S1–S4. Đã có train GRPO/DAPO và dev own, kiểm run và trace thành công; đã chọn threshold trước held-out. Điểm tự chấm cập nhật xem results/score_public.json, không coi là điểm chính thức. Held-out, quyết định cuối cùng và score inflation theo họ held-out CHƯA ĐO; chỉ hoàn thành sau khi tải t3d22-heldout.zip và chấm bằng protocol đã commit. Công cụ AI và cách kiểm được khai trong REFLECTION.
+Không làm bonus S1–S4. Đã có đầy đủ run own, hai adapter, trace, dev, protocol đã commit trước held-out, metrics và hacking. Quyết định cuối ACCEPT_DAPO. Tự chấm công khai đạt **81/81 điểm Auto**, mọi tiêu chí pass, không có rule violation (results/score_public.json). Bộ test CPU đạt 94/94 test được chọn; điểm chính thức còn 19 điểm Manual và test ẩn. Kiểm tra nộp đầy đủ bằng run.py submit-check. Khai báo AI và bảy câu phản tư ở REFLECTION.md.
