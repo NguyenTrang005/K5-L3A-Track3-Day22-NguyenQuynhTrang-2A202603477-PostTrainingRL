@@ -1,12 +1,35 @@
-# Phản tư (reflection) Day 22
+# Phản tư Day 22 · Nguyễn Quỳnh Trang
 
-| Câu hỏi | Trả lời |
-|---|---|
-| 1 · Với p̂ = 0,95 và G = 8, xác suất một nhóm là zero-std bằng bao nhiêu, và gradient của nhóm đó bằng bao nhiêu khi beta = 0 (không có KL penalty)? So với `frac_reward_zero_std` khi có log từ run GPU. | _(điền)_ |
-| 2 · Điểm tăng chủ yếu nhờ đúng format hay nhờ tính đúng hơn? Tính accuracy chỉ trên các completion đạt format C1, tức P(đúng | đạt C1), và trích kết quả nếu có run GPU. | _(điền)_ |
-| 3 · Vì sao xếp hạng checkpoint theo pass@1 và theo pass@4 có thể khác nhau? Liên hệ entropy và bảng checkpoint khi có run GPU. | _(điền)_ |
-| 4 · CI 95% DAPO − GRPO chứa 0 hay không khi có run? Xấp xỉ sai số chuẩn (standard error) với 200 bài và nêu giả định để ước lượng cỡ mẫu cho 3 điểm phần trăm. | _(điền)_ |
-| 5 · Dữ liệu, loss, clip, mask và reward cùng đổi. Có thể kết luận đến đâu và phép đối chứng kế tiếp trên dev là gì? | _(điền)_ |
-| 6 · Nếu dùng verifier yếu để chấm reward khi train, metric nào báo động? Vì sao reward train tăng chưa đủ để kết luận? | _(điền)_ |
-| 7 · Với tác vụ thực tế nào nên chọn RLVR, SFT hoặc DPO? Nêu tín hiệu có thể thu, theo slide 92 bài giảng Day 22. | _(điền)_ |
-| Khai báo AI · Công cụ, phần việc đã dùng, cách kiểm lại hoặc ghi không dùng | _(điền)_ |
+## 1 · Nhóm zero-std
+
+Với p̂=0.95 và G=8, p̂^8+(1−p̂)^8 = **0.6634204313281248**, khoảng 66.34% (tính bằng `zero_std_prob`, nguồn `submission/cpu_analysis.json` → theory). Khi mọi reward nhóm bằng nhau, advantage nhóm bằng 0; với beta=0 không có KL, phần policy gradient của nhóm bằng 0. Đây là giả định reward Bernoulli; format/penalty có thể vẫn tạo chênh lệch dù mọi đáp án cùng correctness. **CHƯA ĐO** frac_reward_zero_std thực vì chưa có log GPU. Calibration trong `results/calibration.json` dự đoán GRPO 42.27%, DAPO 2.77%.
+
+## 2 · Format hay correctness
+
+Reward tổng không phân biệt hai nguyên nhân. Cần báo riêng format rate, accuracy trên mọi completion và P(đúng | đạt C1) = số completion correct=1 và formatted=True / số completion formatted=True, dùng cùng tập mẫu và nêu mẫu số. Nếu không có mẫu formatted thì tỷ lệ này không xác định, không coi bằng 0. **CHƯA ĐO** các đại lượng trên completion model vì chưa có run GPU; bộ negative case thủ công không đại diện cho accuracy. Đối chứng tiếp theo trên dev là cùng seed, dữ liệu và objective, chỉ bật/tắt format reward.
+
+## 3 · pass@1 và pass@4
+
+pass@1 đo một lần lấy mẫu, còn pass@4 đo xác suất ít nhất một trong bốn mẫu thành công (ước lượng không hoàn lại từ n mẫu). Model có độ đa dạng cao có thể giải được nhiều bài ít nhất một lần nhưng kém ổn định từng lần; vì vậy xếp hạng có thể khác. Ví dụ lý thuyết: A luôn đúng ở nửa số bài và luôn sai ở nửa còn lại có pass@1=pass@4=0.5; B đúng độc lập với xác suất 0.4 trên mỗi bài có pass@1=0.4 nhưng xác suất thành công trong bốn lần là 1−0.6^4=0.8704. Entropy chỉ mô tả phân tán token, không bảo đảm đa dạng đáp án hữu ích. **CHƯA ĐO** bảng checkpoint và entropy thực.
+
+## 4 · CI và cỡ mẫu
+
+**CHƯA ĐO** CI DAPO−GRPO, nên chưa biết có chứa 0 hay không. Với 200 bài Bernoulli độc lập, SE mỗi accuracy là sqrt(p(1−p)/200), tối đa khoảng 0.03536. Nếu hai accuracy độc lập và đều gần 0.5, SE delta tối đa 0.05 (nguồn lý thuyết `submission/cpu_analysis.json`). Bài lab dùng paired score theo ID; phải dùng phương sai delta thực, không cộng phương sai như hai mẫu độc lập. Nhiều completion của cùng bài không phải các bài độc lập.
+
+Để CI hai phía có nửa độ rộng khoảng 0.03, xấp xỉ n ≈ (1.96·sigma_delta/0.03)^2; với hai Bernoulli độc lập gần 0.5 cần khoảng 2.135 bài mỗi model, với paired data số bài phụ thuộc tỷ lệ bất đồng và covariance. Đây là tính độ chính xác CI, chưa phải phân tích power phát hiện hiệu ứng 3 điểm phần trăm. Muốn power 80% phải đưa thêm z_beta, tỷ lệ bất đồng từ pilot dev và cấu trúc họ; không lấy held-out để điều chỉnh cỡ mẫu rồi diễn giải như protocol đã chốt.
+
+## 5 · Nhiều thành phần cùng đổi
+
+Chỉ có thể so hiệu quả hai gói GRPO và DAPO trong cấu hình chung, không khẳng định Clip-Higher hay Dynamic Sampling riêng lẻ tạo cải thiện. Đối chứng kế tiếp trên dev: GRPO và GRPO+Clip-Higher, cùng seed, train IDs, reward, mask, batch, budget và rollout reuse; sau đó đổi từng thành phần. Nếu Dynamic Sampling sinh thêm rollout, cần báo cả số update và tổng token/rollout sinh để so ngân sách công bằng. Chưa có run ablation thực, nên không gán tác động quan sát cho thành phần nào.
+
+## 6 · Báo động khi dùng verifier yếu
+
+Theo dõi FPR trên negative controls, chênh weak−strict trên cùng completion, format rate, truncation rate và correctness strict trên dev. Weak reward tăng nhưng strict accuracy đứng yên hoặc giảm là dấu hiệu tối ưu kẽ hở. Trên hack bank, weak FPR 25/40 trong khi strict 0/40 (`submission/cpu_analysis.json`); đây là bằng chứng về bộ chấm, không phải kết quả train bằng weak. **CHƯA ĐO** train weak và score inflation thực. Trước triển khai cần tập negative độc lập, gồm các kiểu tấn công không dùng để viết verifier.
+
+## 7 · RLVR, SFT hay DPO
+
+RLVR phù hợp khi có checker tự động đáng tin, ví dụ số học tồn kho có ground truth hoặc code có test; reward cần đánh giá đúng mục tiêu và khó bị khai thác. SFT phù hợp khi có demonstration chất lượng về định dạng, tool-call hoặc quy trình nghiệp vụ, đặc biệt khi model chưa sinh được đáp án hợp lệ để RL có tín hiệu. DPO phù hợp khi có cặp phản hồi được ưu tiên/không ưu tiên từ đánh giá con người nhưng khó viết verifier nhị phân, ví dụ giọng điệu trả lời hỗ trợ khách hàng. Tác vụ có thể cần kết hợp: SFT để học contract, rồi RLVR để tối ưu mục tiêu kiểm được; ưu tiên từ người dùng là tín hiệu khác với đáp án toán học đúng.
+
+## Khai báo AI
+
+Đã dùng **OpenAI Codex** để đọc đặc tả, triển khai các TODO, đề xuất và chạy test biên, phân tích calibration/verifier, hỗ trợ viết báo cáo và hướng dẫn thao tác Colab. Đã kiểm lại bằng bộ test công khai và test regression trong repo, checkpoint CPU, hash frozen và các phép tính tái lập ở `submission/cpu_analysis.py`. Không dùng AI để tạo completion model, log train hay điểm đánh giá; mọi số liệu GPU chưa có đều ghi CHƯA ĐO. Học viên cần đọc, kiểm tra và giải thích được code/công thức khi được hỏi; báo cáo này không tự xác nhận học viên đã thực hiện train GPU.

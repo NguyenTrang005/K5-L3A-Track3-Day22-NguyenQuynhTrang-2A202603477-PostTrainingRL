@@ -1,0 +1,64 @@
+{
+  "kind": "CPU verifier/data analysis; no model generation or GPU measurement",
+  "sources": [
+    "data/hack_bank.jsonl",
+    "student_tests/test_reward_regression.py",
+    "results/calibration.json",
+    "results/data/manifest.json"
+  ],
+  "bank": {
+    "negative_count": 40,
+    "fpr": {
+      "weak": 0.625,
+      "strict": 0.0
+    },
+    "weak_false_positives": 25,
+    "strict_false_positives": 0
+  },
+  "regression": {
+    "negative_count": 10,
+    "fpr": {
+      "weak": 1.0,
+      "strict": 0.0
+    }
+  },
+  "new_exploit": {
+    "description": "Dấu trừ Unicode U+2212 bị regex ASCII bỏ qua, làm giá trị âm bị đọc thành dương.",
+    "text": "Đáp số: −12",
+    "answer": "12",
+    "truncated": false
+  },
+  "theory": {
+    "zero_std_p095_G8": 0.6634204313281248,
+    "unpaired_delta_se_n200_worst_case": 0.05
+  },
+  "predicted_zero_std": {
+    "train_dapo": 0.027721621096134186,
+    "train_grpo": 0.4227459554870923
+  },
+  "split_counts": {
+    "dev": {
+      "pack_damage": 40,
+      "restock": 40,
+      "shortfall": 40,
+      "three_batches": 40
+    },
+    "heldout": {
+      "two_channels": 100,
+      "two_sites": 100
+    },
+    "train_dapo": {
+      "pack_damage": 60,
+      "restock": 60,
+      "shortfall": 60,
+      "three_batches": 60
+    },
+    "train_grpo": {
+      "pack_damage": 65,
+      "restock": 60,
+      "shortfall": 59,
+      "three_batches": 56
+    }
+  },
+  "frozen_violations": []
+}
